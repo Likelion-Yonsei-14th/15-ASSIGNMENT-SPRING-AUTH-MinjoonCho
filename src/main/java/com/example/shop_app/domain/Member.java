@@ -2,6 +2,8 @@ package com.example.shop_app.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -27,14 +29,27 @@ public class Member {
     @Column(nullable = false, length = 30)
     private String nickname;
 
+    @Column(nullable = false, unique = true, length = 100)
+    private String email;
+
+    @Column(nullable = false)
+    private String password;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Role role;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
-    public Member(String nickname) {
+    public Member(String email, String password, String nickname) {
+        this.email = email;
+        this.password = password;
         this.nickname = nickname;
+        this.role = Role.USER;
     }
 
     @PrePersist
