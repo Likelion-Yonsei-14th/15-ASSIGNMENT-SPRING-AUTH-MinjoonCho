@@ -9,6 +9,7 @@ import com.example.shop_app.dto.SignupRequest;
 import com.example.shop_app.exception.DuplicateEmailException;
 import com.example.shop_app.exception.LoginFailedException;
 import com.example.shop_app.repository.MemberRepository;
+import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -16,6 +17,8 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class AuthService {
+
+    public static final String LOGIN_MEMBER_ID = "LOGIN_MEMBER_ID";
 
     private final MemberRepository memberRepository;
     private final PasswordEncoder passwordEncoder;
@@ -33,7 +36,22 @@ public class AuthService {
         return MemberResponse.from(savedMember);
     }
 
-    public LoginResponse login(LoginRequest request) {
+    public MemberResponse sessionLogin(LoginRequest request, HttpSession session) {
+        Member member = authenticateMember(request);
+        session.setAttribute(LOGIN_MEMBER_ID, member.getId());
+
+        return MemberResponse.from(member);
+    }
+
+    public LoginResponse jwtLogin(LoginRequest request) {
+        Member member = authenticateMember(request);
+
+        String accessToken = jwtTokenProvider.createToken(member);
+
+        return LoginResponse.of(accessToken, member);
+    }
+
+    private Member authenticateMember(LoginRequest request) {
         Member member = memberRepository.findByEmail(request.getEmail())
                 .orElseThrow(LoginFailedException::new);
 
@@ -41,8 +59,6 @@ public class AuthService {
             throw new LoginFailedException();
         }
 
-        String accessToken = jwtTokenProvider.createToken(member);
-
-        return LoginResponse.of(accessToken, member);
+        return member;
     }
 }

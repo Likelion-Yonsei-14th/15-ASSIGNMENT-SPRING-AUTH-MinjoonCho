@@ -5,6 +5,7 @@ import com.example.shop_app.dto.LoginResponse;
 import com.example.shop_app.dto.MemberResponse;
 import com.example.shop_app.dto.SignupRequest;
 import com.example.shop_app.service.AuthService;
+import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -31,17 +32,29 @@ public class AuthController {
                 .body(response);
     }
 
-    @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request) {
-        LoginResponse response = authService.login(request);
+    @PostMapping("/session/login")
+    public ResponseEntity<MemberResponse> sessionLogin(
+            @RequestBody LoginRequest request,
+            HttpSession session
+    ) {
+        MemberResponse response = authService.sessionLogin(request, session);
 
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/logout")
-    public ResponseEntity<Map<String, String>> logout() {
+    @PostMapping("/session/logout")
+    public ResponseEntity<Map<String, String>> sessionLogout(HttpSession session) {
+        session.invalidate();
+
         return ResponseEntity.ok(
                 Map.of("message", "로그아웃되었습니다.")
         );
+    }
+
+    @PostMapping("/jwt/login")
+    public ResponseEntity<LoginResponse> jwtLogin(@RequestBody LoginRequest request) {
+        LoginResponse response = authService.jwtLogin(request);
+
+        return ResponseEntity.ok(response);
     }
 }

@@ -3,12 +3,14 @@ package com.example.shop_app.config;
 import com.example.shop_app.domain.Member;
 import com.example.shop_app.exception.CustomException;
 import com.example.shop_app.exception.ErrorResponse;
+import com.example.shop_app.service.AuthService;
 import com.example.shop_app.service.MemberService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -34,10 +36,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             FilterChain filterChain
     ) throws ServletException, IOException {
         try {
-            String token = resolveToken(request);
+            Long memberId = resolveSessionMemberId(request);
 
-            if (token != null) {
-                Long memberId = jwtTokenProvider.getMemberId(token);
+            if (memberId == null) {
+                String token = resolveToken(request);
+
+                if (token != null) {
+                    memberId = jwtTokenProvider.getMemberId(token);
+                }
+            }
+
+            if (memberId != null) {
                 Member member = memberService.findMemberById(memberId);
                 CustomUserDetails userDetails = new CustomUserDetails(member);
                 UsernamePasswordAuthenticationToken authentication =
@@ -55,6 +64,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             SecurityContextHolder.clearContext();
             writeErrorResponse(response, e);
         }
+    }
+
+    private Long resolveSessionMemberId(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+
+        if (session == null) {
+            return null;
+        }
+
+        Object memberId = session.getAttribute(AuthService.LOGIN_MEMBER_ID);
+
+        if (memberId instanceof Long longMemberId) {
+            return longMemberId;
+        }
+
+        return null;
     }
 
     private String resolveToken(HttpServletRequest request) {
